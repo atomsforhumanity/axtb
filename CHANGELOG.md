@@ -132,6 +132,32 @@ methods whose results it may change ("Numerics epochs" at the end).
 - Numerics epochs `gfn2:2`, `gxtb-v1.1:2`, `gxtb-v2.0.1:2`: a calculation that failed may now
   succeed.
 
+### The eigensolver is fast on Intel P-cores again (no result changes)
+
+- On Intel's hybrid CPUs (Arrow Lake: Lion Cove performance cores, Skymont efficiency cores),
+  the x86-64-v3 builds of axtb 0.1 and 0.2 (the PyPI wheels, the release CLI, builds from this
+  repository) ran the SCF's eigensolver about 10 times slower on a P-core than on an E-core, so
+  a run's speed depended on the core the scheduler picked (axtb#21). A 48-atom GFN2-xTB gradient
+  (120 basis functions, tblite conventions, one thread, 0.2.0 wheel) took 82 ms on a P-core and 15 ms on an E-core;
+  faer's eigensolver alone at n = 120 took 11.1 ms on a P-core, against 1.15 ms on an E-core and
+  0.92 ms for a baseline x86-64 build on the same P-core. Baseline builds (crates.io
+  dependents by default) were not affected.
+- Cause: faer-traits 0.22 takes square roots with libm's inline-assembly `sqrtsd`, a legacy-SSE
+  instruction, which the compiler leaves inside faer's AVX-compiled eigensolver loops; these
+  cores run that mix slowly. The workspace now builds faer-traits with faer-traits 0.24's square
+  root (std's, compiled to `vsqrtsd`; `third_party/README.md`). A project that depends on the axtb
+  crates and builds them for x86-64-v3 or `native` should add the same `[patch.crates-io]` entry.
+- Measured on an Intel Core Ultra 9 290HX Plus (faer's eigensolver alone, n = 120, one thread,
+  median of 300): 0.68-0.71 ms on a P-core and 0.93 ms on an E-core with the patch, against
+  9.7 ms and 1.02 ms for the v3 build without it and 0.81-0.84 ms and 1.09 ms for a baseline
+  x86-64 build. The v3 build is now the fastest on both core types.
+- Same results, bit for bit (golden set: 191 of 191 cases identical); no numerics epoch changes.
+- Elsewhere the full eigensolver gets slightly faster and whole calculations are unchanged. One
+  thread on a Tiger Lake laptop: the full solve at n = 60, 120, 240 and 480 takes 0.22, 1.09,
+  5.40 and 29.6 ms instead of 0.26, 1.22, 5.66 and 30.1 ms; the solve for the occupied orbitals
+  (the SCF in the axtb conventions) is unchanged; the 24 perf-gate cells (gradients and
+  Hessians, 1 and 8 threads) take 0.950-1.015 times as long as without the patch.
+
 ## 0.2.0 (2026-11-19)
 
 The final release of the 0.2.0 alphas, for the final qc* releases: the alphas' entries below

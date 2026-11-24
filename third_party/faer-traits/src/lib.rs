@@ -1312,7 +1312,14 @@ impl ComplexField for f32 {
 
 	#[inline(always)]
 	fn sqrt_impl(value: &Self) -> Self {
-		libm::sqrtf(*value)
+		#[cfg(feature = "std")]
+		{
+			Self::sqrt(*value)
+		}
+		#[cfg(not(feature = "std"))]
+		{
+			libm::sqrtf(*value)
+		}
 	}
 
 	#[inline(always)]
@@ -1564,12 +1571,12 @@ impl RealField for f32 {
 
 	#[inline(always)]
 	fn sqrt_min_positive_impl() -> Self {
-		libm::sqrtf(Self::MIN_POSITIVE)
+		Self::sqrt_impl(&Self::MIN_POSITIVE)
 	}
 
 	#[inline(always)]
 	fn sqrt_max_positive_impl() -> Self {
-		libm::sqrtf(Self::MIN_POSITIVE.recip())
+		Self::sqrt_impl(&Self::MIN_POSITIVE.recip())
 	}
 
 	#[inline(always)]
@@ -1650,7 +1657,14 @@ impl ComplexField for f64 {
 
 	#[inline(always)]
 	fn sqrt_impl(value: &Self) -> Self {
-		libm::sqrt(*value)
+		#[cfg(feature = "std")]
+		{
+			Self::sqrt(*value)
+		}
+		#[cfg(not(feature = "std"))]
+		{
+			libm::sqrt(*value)
+		}
 	}
 
 	#[inline(always)]
@@ -1902,12 +1916,12 @@ impl RealField for f64 {
 
 	#[inline(always)]
 	fn sqrt_min_positive_impl() -> Self {
-		libm::sqrt(Self::MIN_POSITIVE)
+		Self::sqrt_impl(&Self::MIN_POSITIVE)
 	}
 
 	#[inline(always)]
 	fn sqrt_max_positive_impl() -> Self {
-		libm::sqrt(Self::MIN_POSITIVE.recip())
+		Self::sqrt_impl(&Self::MIN_POSITIVE.recip())
 	}
 
 	#[inline(always)]
