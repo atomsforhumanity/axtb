@@ -1,0 +1,36 @@
+[package]
+name = "faer-traits"
+version = "0.22.1"
+edition = "2021"
+authors = ["sarah quiñones <sarah@veganb.tw>"]
+description = "linear algebra library"
+readme = "../README.md"
+repository = "https://github.com/sarah-quinones/faer-rs/"
+license = "MIT"
+keywords = ["math", "linear-algebra"]
+
+[dependencies]
+bytemuck = "1.18.0"
+reborrow = "0.5.5"
+generativity = "1.1.0"
+libm = { version = "0.2.13", default-features = false }
+
+dyn-stack = { version = "0.13.0", default-features = false, features = ["core-error", "alloc"] }
+pulp = { version = "0.21.5", default-features = false }
+faer-macros = { path = "../faer-macros", version = "0.21.0" }
+
+num-complex = { version = "0.4.6", default-features = false }
+num-traits = { version = "0.2.19", default-features = false }
+qd = { version = "0.7.3", default-features = false }
+
+[features]
+default = [
+  "std"
+]
+std = [
+  "pulp/std",
+  "qd/std",
+  "num-traits/std",
+  "num-complex/std",
+  "libm/arch",
+]
