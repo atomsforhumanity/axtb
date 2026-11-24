@@ -81,6 +81,13 @@ ACCEPTED = {
             " v1.1's default there)"
         ),
     ),
+    "gxtb11 taxol E+G 1t": (
+        1.04,
+        (
+            "0.3.0 R9: v1.1's smooth primitive screen, about 4 % on this cell against the build just"
+            " before it (accepted 2026-11-20); against the baseline 0.996-1.038 on the laptop"
+        ),
+    ),
 }
 
 
