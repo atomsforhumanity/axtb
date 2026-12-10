@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! The q-vSZP atomic orbital basis as used by g-xTB v1.1.
 //!
-//! q-vSZP: M. Müller, A. Hansen, S. Grimme, J. Chem. Phys. 158, 014103 (2023), in the variant
+//! q-vSZP: M. Müller, A. Hansen, S. Grimme, J. Chem. Phys. 159, 164108 (2023), in the variant
 //! shipped with g-xTB 1.1.0 (`basisq`). Every atom gets its own contracted Gaussians, whose
 //! contraction coefficients depend linearly on an effective charge:
 //!

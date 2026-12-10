@@ -402,7 +402,7 @@ Reproduction: charges 8e-16, printed CN/q_CN/dipole within print precision, 14 m
 
 ### 4.2 q-vSZP basis [C]
 
-M. Müller, A. Hansen, S. Grimme, J. Chem. Phys. 158, 014103 (2023), g-xTB variant (P-Eqs. 9–11).
+M. Müller, A. Hansen, S. Grimme, J. Chem. Phys. 159, 164108 (2023), g-xTB variant (P-Eqs. 9–11).
 
 - CN_basis,A = Σ_{B≠A} ½[1 + erf(−3.75 (R_AB − Rc)/Rc)], Rc = R_A + R_B (`ncoord_basq$RCOV`).
 - q_eff,A = q_A − k_q2 q_A² + k_cn √CN_A + k_qcn q_A CN_A (q = EEQ-BC). Corresponds to P-Eq. 11 with

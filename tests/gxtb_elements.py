@@ -60,7 +60,6 @@ import json
 import math
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -223,8 +222,7 @@ V11_TERMS = {"ES1 (charge SIE)": "es1", "ES2+3": "es2_3", "ES multipole": "es_mu
 
 def run_gxtb11(m, wd: Path, *extra) -> dict:
     wd.mkdir(parents=True, exist_ok=True)
-    for f in (".gxtb", ".basisq", ".eeq"):
-        shutil.copy(GXTB11_DIR / f, wd / f)
+    programs.copy_gxtb11_parameters(wd)
     for f in ("gxtbrestart", "energy", "gradient", "NOT_CONVERGED", ".UHF"):
         (wd / f).unlink(missing_ok=True)
     (wd / "mol.xyz").write_text(xyz_text(m))
