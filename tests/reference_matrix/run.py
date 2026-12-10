@@ -423,6 +423,19 @@ def xtb_projected(h, nums, pos, masses):
     return (pr @ hm @ pr) * np.outer(sq, sq)
 
 
+def xtb_file_hessian(h, nums, pos, masses):
+    """xtb's `hessian` file with xtb's own projection applied once more, and the largest element
+    that changes (`xtb_file_unprojected`). The projection is idempotent, so a clean file is
+    unchanged (~1e-10). On some CPUs xtb 6.8.0 leaves the three rotations in the file for
+    spherical tops in an axis-aligned orientation (CH4, NH4+, MnO4-, Cr(CO)6, ...: seen on AMD
+    Zen 5, up to 6e-3 Eh/bohr² and 258 cm⁻¹, while the same binary gives a clean file on Intel
+    and for the rotated molecule), which is a property of xtb's projection, not of its second
+    derivatives."""
+    h = np.asarray(h)
+    hp = xtb_projected(h, nums, pos, masses)
+    return hp, float(np.abs(hp - h).max())
+
+
 def frequencies(h, nums, masses):
     amu_to_me = 1.0 / 5.485799090441e-4
     m = np.repeat(masses[np.asarray(nums) - 1] * amu_to_me, 3)
@@ -456,7 +469,7 @@ def check_hessian(case, store):
         if not xt["ok"] or "hessian" not in xt:
             out[name] = {"status": "ref_failed", "ref_error": xt.get("error")}
             continue
-        hx = np.asarray(xt["hessian"])
+        hx, unprojected = xtb_file_hessian(xt["hessian"], nums, rpos, masses)
         try:
             calc = flat.Calculator("gfn2", nums, rpos, accuracy=spec["accuracy"], **kw)
             h = np.asarray(calc.hessian(rpos, step=0.005, accuracy=ax_acc, method="numerical")["hessian"])
@@ -464,7 +477,8 @@ def check_hessian(case, store):
             out[name] = {"status": "axtb_failed", "error": str(e)}
             continue
         hp = xtb_projected(h, nums, rpos, masses)
-        d = {"dH": float(np.abs(hp - hx).max()), "Hmax": float(np.abs(hx).max()), "linear": bool(lin)}
+        d = {"dH": float(np.abs(hp - hx).max()), "Hmax": float(np.abs(hx).max()), "linear": bool(lin),
+             "xtb_file_unprojected": unprojected}
         if masses is not None:
             fx, fa = frequencies(hx, nums, masses), frequencies(hp, nums, masses)
             sel = np.abs(fx) > 50
@@ -586,7 +600,7 @@ def check_analytic_xtb(case, store):
     xt = P.run_xtb(dict(case, positions=rpos.tolist(), accuracy=1e-3), hess=True, xcontrol=XTB_TIGHT_HESS)
     if not xt["ok"] or "hessian" not in xt:
         return {"status": "ref_failed", "ref_error": xt.get("error")}
-    hx = np.asarray(xt["hessian"])
+    hx, unprojected = xtb_file_hessian(xt["hessian"], nums, rpos, masses)
     try:
         calc = _hess_calc(case, P.XTB_CONVENTIONS, rpos)
         h = np.asarray(calc.hessian(rpos, method="analytic", accuracy=1e-6)["hessian"])
@@ -597,6 +611,7 @@ def check_analytic_xtb(case, store):
     hp = xtb_projected(h, nums, rpos, masses)
     tol = HESS_TOL["xtb_solvated" if _solvated(case) else "xtb"]
     d = {"dH": float(np.abs(hp - hx).max()), "Hmax": float(np.abs(hx).max()), "linear": bool(lin), "tol": tol,
+         "xtb_file_unprojected": unprojected,
          # axtb numerical Hessian with xtb's procedure vs xtb: the implementations agree
          "dH_numerical_same_procedure": float(np.abs(xtb_projected(hn, nums, rpos, masses) - hx).max()),
          "tol_same_procedure": HESS_TOL["xtb_same_procedure"]}

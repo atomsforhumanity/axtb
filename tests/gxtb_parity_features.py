@@ -53,7 +53,6 @@ import datetime as _dt
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -209,9 +208,7 @@ def run_program(kind: str, mol: dict, workdir: Path, extra: list[str] = ()) -> s
     write_coord(workdir / "coord", mol)
     env = dict(os.environ, OMP_NUM_THREADS="1", MKL_NUM_THREADS="1", HOME=str(workdir))
     if kind == "gxtb11":
-        for f in (".gxtb", ".basisq", ".eeq"):
-            if not (workdir / f).exists():
-                shutil.copy(GXTB11 / f, workdir / f)
+        programs.copy_gxtb11_parameters(workdir, overwrite=False)
         (workdir / ".CHRG").write_text(f"{mol['charge']}\n")
         if mol["uhf"]:
             (workdir / ".UHF").write_text(f"{mol['uhf']}\n")

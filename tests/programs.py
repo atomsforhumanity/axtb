@@ -58,6 +58,19 @@ def gxtb11_dir() -> Path | None:
     return Path(d) if d else None
 
 
+def copy_gxtb11_parameters(workdir: Path, overwrite: bool = True) -> None:
+    """Copy the g-xTB 1.1.0 parameter files into ``workdir`` under the names the program reads
+    from ``$HOME``: ``gxtb_parameters`` as ``.gxtb``, ``basisq`` as ``.basisq``, ``eeq`` as
+    ``.eeq``. Run the program with ``HOME`` set to ``workdir``."""
+    import shutil
+    d = gxtb11_dir()
+    if d is None:
+        raise RuntimeError(reason(GXTB11_DIR))
+    for src, dst in (("gxtb_parameters", ".gxtb"), ("basisq", ".basisq"), ("eeq", ".eeq")):
+        if overwrite or not (Path(workdir) / dst).exists():
+            shutil.copy(d / src, Path(workdir) / dst)
+
+
 def missing(*vars: str) -> list[str]:
     """The variables among ``vars`` that name no usable program."""
     return [v for v in vars if get(v) is None]

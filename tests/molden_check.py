@@ -48,7 +48,6 @@ import json
 import math
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -456,8 +455,7 @@ def run_program(kind: str, xyz_text: str, charge: int, uhf: int, workdir: Path, 
         if acc != 1.0:
             cmd += ["--acc", str(acc)]
     else:
-        for f in (".gxtb", ".basisq", ".eeq"):
-            shutil.copy(GXTB11_DIR / f, workdir / f)
+        programs.copy_gxtb11_parameters(workdir)
         (workdir / ".CHRG").write_text(f"{charge}\n")
         if uhf:  # any .UHF file, even 0, makes the 1.1.0 program unrestricted
             (workdir / ".UHF").write_text(f"{uhf}\n")
