@@ -1,9 +1,16 @@
 # x86-64 Linux builds use AVX2 and FMA (x86-64-v3: Intel Haswell (2013) and later, AMD Excavator
 # (2015) and later; README, "Install"). The scalar loops (integrals, gradients, Fock and Mulliken passes,
-# dispersion) vectorize 4-wide instead of SSE2's 2-wide: GFN2-xTB taxol 0.19 -> 0.16 s,
-# g-xTB 2.0.1 taxol 0.46 -> 0.34 s (laptop, 1 thread). Rust never fuses a multiply and an add
+# dispersion) vectorize 4-wide instead of SSE2's 2-wide: GFN2-xTB taxol 0.164 -> 0.125 s,
+# g-xTB 2.0.1 taxol 0.419 -> 0.312 s, g-xTB 2.0.1 caffeine Hessian 1.27 -> 0.61 s (laptop,
+# 1 thread, axtb 0.3.0, scripts/perf_gate.py cells). Rust never fuses a multiply and an add
 # on its own, so the results are bit-identical to a baseline build (CLI dump: every GFN2-xTB
 # and g-xTB run). For a CPU without AVX2, build with RUSTFLAGS="-C target-cpu=x86-64" (an
 # explicit RUSTFLAGS replaces this setting).
+# This setting needs the patched faer-traits in third_party/ (root Cargo.toml, [patch.crates-io]).
+# faer-traits 0.22's square root is libm's inline-assembly sqrtsd, a legacy-SSE instruction, and
+# in a build for x86-64-v3 it runs between 256-bit AVX instructions in faer's eigensolver loops.
+# The performance cores of Intel's hybrid CPUs (Arrow Lake) run that mix slowly: without the patch
+# the eigensolver took up to 17 times as long there as on the efficiency cores (axtb#21). The
+# patch uses std's square root (vsqrtsd here), bit for bit the same.
 [target.x86_64-unknown-linux-gnu]
 rustflags = ["-C", "target-cpu=x86-64-v3"]

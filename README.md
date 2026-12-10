@@ -106,16 +106,21 @@ RUSTFLAGS="-C target-cpu=x86-64" maturin build --release --compatibility linux -
 ```
 
 (an explicit `RUSTFLAGS` replaces the setting in `.cargo/config.toml`). `cargo install
-axtb-cli` from crates.io does not see `.cargo/config.toml` and builds for the baseline x86-64
-unless you ask for more: `RUSTFLAGS="-C target-cpu=x86-64-v3" cargo install axtb-cli`.
+axtb-cli` from crates.io does not see `.cargo/config.toml` and builds for the baseline x86-64.
+Build an x86-64-v3 CLI from a checkout rather than with `RUSTFLAGS="-C target-cpu=x86-64-v3"
+cargo install axtb-cli`: only builds of this repository get the patched faer-traits
+(`third_party/README.md`), without which an x86-64-v3 build runs the eigensolver up to 17 times
+slower on the performance cores of Intel's hybrid CPUs (Arrow Lake) than on their efficiency
+cores (axtb#21).
 
 **As a Rust library.** Depend on the crates from crates.io: `axtb` (GFN2-xTB), `axtb-gxtb`
 (g-xTB), `axtb-gfnff` (GFN-FF), or `axtb-driver` (the request/response layer of the front
-ends); `axtb-d4` and `axtb-solvation` come with `axtb`. The workspace patches two dependencies
-of faer that read every CPU's cache files when the first matrix product runs
-(`third_party/README.md`). Cargo applies that patch only to builds of this workspace; add the
-same `[patch.crates-io]` entries to your workspace if you start many processes on many-CPU
-machines.
+ends); `axtb-d4` and `axtb-solvation` come with `axtb`. The workspace patches three
+dependencies of faer (`third_party/README.md`): two that read every CPU's cache files when the
+first matrix product runs, and faer-traits, whose square root slows the eigensolver on Intel
+P-cores in a build for x86-64-v3 or above. Cargo applies these patches only to builds of this
+workspace; add the same `[patch.crates-io]` entries to your workspace if you start many
+processes on many-CPU machines, or if you build with `-C target-cpu=x86-64-v3` (or `native`).
 
 ## Use
 

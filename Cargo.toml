@@ -49,8 +49,11 @@ strip = true
 [profile.dev]
 opt-level = 1
 
-# Patched copies of two faer dependencies that scan every CPU's sysfs cache files at
-# start-up; see third_party/README.md. Remove when upstream releases a fix.
+# Patched copies of faer dependencies (third_party/README.md): two that scan every CPU's sysfs
+# cache files at start-up (remove when upstream releases a fix), and faer-traits 0.22.1 with
+# faer-traits 0.24's square root, which keeps the eigensolver fast on Intel P-cores (axtb#21;
+# remove with the move to faer 0.24).
 [patch.crates-io]
 gemm-common = { path = "third_party/gemm-common" }
 private-gemm-x86 = { path = "third_party/private-gemm-x86" }
+faer-traits = { path = "third_party/faer-traits" }
