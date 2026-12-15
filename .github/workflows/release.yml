@@ -1,15 +1,25 @@
 # Release builds and publishing.
 #
-# On a tag vX.Y.Z or vX.Y.Z-alpha.N (the workspace version): build the manylinux_2_28 wheel, the
-# sdist and the stripped CLI; attach the CLI, the wheel and the sdist to a GitHub release of the
-# tag (a pre-release when the version has a pre-release part); publish the wheel and the sdist to
-# PyPI (trusted publishing, no token; maturin writes 0.2.0-alpha.1 as the PEP 440 version 0.2.0a1)
+# On a tag vX.Y.Z or vX.Y.Z-alpha.N (the workspace version): build the wheels and the stripped
+# CLI for each platform below and the sdist; attach them to a GitHub release of the tag (a
+# pre-release when the version has a pre-release part); publish the wheels and the sdist to PyPI
+# (trusted publishing, no token; maturin writes 0.2.0-alpha.1 as the PEP 440 version 0.2.0a1)
 # and the crates to crates.io (in dependency order, with the CARGO_REGISTRY_TOKEN secret; the
 # workspace's path dependencies carry the exact version, "=X.Y.Z-alpha.N", so a pre-release's
 # crates depend on each other and on no other pre-release).
 #
-# Run by hand (workflow_dispatch): the same builds as workflow artifacts; with "publish" set, also
-# PyPI and crates.io (no GitHub release without a tag).
+# The platforms (README, "Install"):
+#   Linux x86-64   manylinux_2_28 (glibc 2.28 or newer), x86-64-v3 (.cargo/config.toml)
+#   Linux arm64    manylinux_2_28, any ARMv8 CPU
+#   macOS arm64    Apple silicon
+#   macOS x86-64   any Intel Mac (no AVX2 assumed: it also runs under Rosetta)
+#
+# Run by hand (workflow_dispatch): the same builds as workflow artifacts, of the branch the
+# workflow runs on or of the tag or commit in "ref"; with "publish" set, also PyPI and crates.io,
+# and, when "ref" is a tag, the GitHub release of that tag. Publishing skips what is already
+# there (a file on PyPI or on the GitHub release, a crate version on crates.io), so a run for a
+# released tag adds what is missing: the rest of a release that failed half-way, or the builds
+# of a platform added since.
 #
 # What the maintainers set up first is in the README, "Releases".
 name: Release
@@ -19,8 +29,12 @@ on:
     tags: ["v*"]
   workflow_dispatch:
     inputs:
+      ref:
+        description: "Tag or commit to build (default: the branch the workflow runs on)"
+        type: string
+        default: ""
       publish:
-        description: "Also publish to PyPI and crates.io"
+        description: "Also publish to PyPI and crates.io, and to the GitHub release when ref is a tag"
         type: boolean
         default: false
 
@@ -29,6 +43,8 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
+  # what every job checks out: the pushed tag, or by hand "ref" (else the workflow's branch)
+  BUILD_REF: ${{ inputs.ref || github.ref }}
 
 jobs:
   version:
@@ -36,39 +52,68 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.v.outputs.version }}
+      tag: ${{ steps.v.outputs.tag }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.BUILD_REF }}
       - id: v
         name: the workspace version, and the tag's when there is one
+        env:
+          INPUT_REF: ${{ inputs.ref }}
         run: |
           version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)
           echo "workspace version: $version"
-          if [ "${GITHUB_REF_TYPE}" = tag ] && [ "${GITHUB_REF_NAME}" != "v$version" ]; then
-            echo "::error::tag ${GITHUB_REF_NAME} does not match the workspace version $version"
+          # the tag being released: the pushed one, or "ref" when it names a tag of the repository
+          tag=
+          if [ "${GITHUB_REF_TYPE}" = tag ]; then
+            tag=${GITHUB_REF_NAME}
+          elif [ -n "$INPUT_REF" ] && git ls-remote --exit-code --tags origin "refs/tags/$INPUT_REF" > /dev/null; then
+            tag=$INPUT_REF
+          fi
+          if [ -n "$tag" ] && [ "$tag" != "v$version" ]; then
+            echo "::error::tag $tag does not match the workspace version $version"
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
   wheel:
-    name: wheel (manylinux_2_28, x86-64)
+    name: wheel (${{ matrix.name }})
     needs: version
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # tag: the wheel's platform tag (a glob); v3: whether the build assumes x86-64-v3
+          - { name: "Linux x86-64", id: x86_64-linux, os: ubuntu-24.04, target: x86_64, tag: "manylinux_2_28_x86_64", v3: "True" }
+          - { name: "Linux arm64", id: aarch64-linux, os: ubuntu-24.04-arm, target: aarch64, tag: "manylinux_2_28_aarch64", v3: "False" }
+          - { name: "macOS arm64", id: aarch64-macos, os: macos-15, target: aarch64-apple-darwin, tag: "macosx_*_arm64", v3: "False" }
+          - { name: "macOS x86-64", id: x86_64-macos, os: macos-15-intel, target: x86_64-apple-darwin, tag: "macosx_*_x86_64", v3: "False" }
     steps:
       - uses: actions/checkout@v7
-      - name: maturin build in the manylinux_2_28 container
+        with:
+          ref: ${{ env.BUILD_REF }}
+      - name: maturin build (on Linux in the manylinux_2_28 container)
         uses: PyO3/maturin-action@v1
         with:
           command: build
-          target: x86_64
+          target: ${{ matrix.target }}
           manylinux: "2_28"
           # pyproject.toml sets compatibility = "manylinux_2_28"
           args: --release --locked -m crates/axtb-py/Cargo.toml --out dist
-      - name: check the wheel (tag, x86-64-v3 build, license files)
+      - name: check the wheel (tag, target CPU, license files)
+        env:
+          TAG: ${{ matrix.tag }}
+          V3: ${{ matrix.v3 }}
         run: |
           set -eu
           ls -l dist
-          whl=$(ls dist/axtb-*-cp311-abi3-manylinux_2_28_x86_64.whl)
-          unzip -p "$whl" axtb/_build.py | grep -q 'X86_64_V3 = True'
+          # one wheel, with this platform's tag ($TAG is a glob)
+          whl=$(ls dist/axtb-*-cp311-abi3-$TAG.whl)
+          [ "$(ls dist | wc -l)" -eq 1 ]
+          unzip -p "$whl" axtb/_build.py | grep -q "X86_64_V3 = $V3"
           for f in COPYING COPYING.LESSER LICENSE NOTICE; do
             unzip -l "$whl" | grep -q "dist-info/licenses/$f\$"
           done
@@ -84,7 +129,7 @@ jobs:
           python "$GITHUB_WORKSPACE/.github/smoke.py"
       - uses: actions/upload-artifact@v7
         with:
-          name: wheel
+          name: wheel-${{ matrix.id }}
           path: dist/*.whl
           if-no-files-found: error
 
@@ -94,6 +139,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.BUILD_REF }}
       - uses: PyO3/maturin-action@v1
         with:
           command: sdist
@@ -113,12 +160,23 @@ jobs:
           if-no-files-found: error
 
   cli:
-    name: CLI (stripped, glibc 2.28, x86-64)
+    name: CLI (${{ matrix.name }})
     needs: version
-    runs-on: ubuntu-24.04
-    container: quay.io/pypa/manylinux_2_28_x86_64
+    runs-on: ${{ matrix.os }}
+    # Linux: in the manylinux_2_28 container, so that the binary needs glibc 2.28 or newer
+    container: ${{ matrix.container }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "Linux x86-64", id: x86_64-linux, os: ubuntu-24.04, container: "quay.io/pypa/manylinux_2_28_x86_64" }
+          - { name: "Linux arm64", id: aarch64-linux, os: ubuntu-24.04-arm, container: "quay.io/pypa/manylinux_2_28_aarch64" }
+          - { name: "macOS arm64", id: aarch64-macos, os: macos-15, container: "" }
+          - { name: "macOS x86-64", id: x86_64-macos, os: macos-15-intel, container: "" }
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.BUILD_REF }}
       - name: Rust
         run: |
           curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
@@ -128,28 +186,43 @@ jobs:
       - name: check and package the binary
         env:
           VERSION: ${{ needs.version.outputs.version }}
+          ID: ${{ matrix.id }}
         run: |
           set -eu
           bin=target/dist/axtb
           "$bin" --version
-          # stripped, and no glibc symbol newer than 2.28
-          if objdump -h "$bin" | grep -q '\.debug_'; then echo "::error::$bin has debug sections"; exit 1; fi
-          newest=$(objdump -T "$bin" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -n 1)
-          echo "newest glibc symbol: $newest"
-          [ "$(printf '%s\n' "$newest" GLIBC_2.28 | sort -V | tail -n 1)" = GLIBC_2.28 ]
-          name=axtb-$VERSION-x86_64-linux
+          case "$ID" in
+            *-linux)
+              # stripped, and no glibc symbol newer than 2.28
+              if objdump -h "$bin" | grep -q '\.debug_'; then echo "::error::$bin has debug sections"; exit 1; fi
+              newest=$(objdump -T "$bin" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -n 1)
+              echo "newest glibc symbol: $newest"
+              [ "$(printf '%s\n' "$newest" GLIBC_2.28 | sort -V | tail -n 1)" = GLIBC_2.28 ]
+              ;;
+            *-macos)
+              # stripped (no debug-symbol entries), the oldest macOS it runs on, a valid signature
+              # (ad hoc on arm64, where macOS runs no unsigned code)
+              file "$bin"
+              ls -l "$bin"
+              echo "debug-symbol entries: $(dsymutil -s "$bin" | grep -c 'N_OSO' || true)"
+              otool -l "$bin" | grep -A 4 -E 'LC_BUILD_VERSION|LC_VERSION_MIN_MACOSX' | grep -E 'minos|version'
+              case "$ID" in aarch64-*) codesign --verify --verbose "$bin" ;; esac
+              ;;
+          esac
+          name=axtb-$VERSION-$ID
           mkdir -p "dist/$name"
           cp "$bin" COPYING COPYING.LESSER LICENSE NOTICE README.md "dist/$name/"
           tar -C dist -czf "dist/$name.tar.gz" "$name"
       - uses: actions/upload-artifact@v7
         with:
-          name: cli
+          name: cli-${{ matrix.id }}
           path: dist/*.tar.gz
           if-no-files-found: error
 
   github-release:
     name: GitHub release of the tag
-    if: github.ref_type == 'tag'
+    # a pushed tag; by hand, a tag in "ref" with "publish" set
+    if: needs.version.outputs.tag != '' && (github.ref_type == 'tag' || inputs.publish)
     needs: [version, wheel, sdist, cli]
     runs-on: ubuntu-24.04
     permissions:
@@ -159,17 +232,31 @@ jobs:
         with:
           path: dist
           merge-multiple: true
-      - name: create the release with the CLI, the wheel and the sdist
+      - name: create the release with the CLIs, the wheels and the sdist, or add what it lacks
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
+          TAG: ${{ needs.version.outputs.tag }}
         run: |
           set -eu
-          # a version with a pre-release part (0.2.0-alpha.1) makes a GitHub pre-release
-          pre=()
-          case "$VERSION" in *-*) pre=(--prerelease) ;; esac
-          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" "${pre[@]}" \
-            --title "axtb $VERSION" --notes "See CHANGELOG.md for what this release contains."
+          ls -l dist
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            # a version with a pre-release part (0.2.0-alpha.1) makes a GitHub pre-release
+            pre=()
+            case "$VERSION" in *-*) pre=(--prerelease) ;; esac
+            gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag "${pre[@]}" \
+              --title "axtb $VERSION" --notes "See CHANGELOG.md for what this release contains."
+            exit 0
+          fi
+          # the release exists (a rerun, or a platform added since): its files stay as they are
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' > have.txt
+          for f in dist/*; do
+            if grep -qxF "$(basename "$f")" have.txt; then
+              echo "$(basename "$f") is already on the release"
+            else
+              gh release upload "$TAG" "$f" --repo "$GITHUB_REPOSITORY"
+            fi
+          done
 
   pypi:
     name: publish to PyPI
@@ -184,13 +271,17 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: wheel
+          pattern: wheel-*
           path: dist
+          merge-multiple: true
       - uses: actions/download-artifact@v8
         with:
           name: sdist
           path: dist
       - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          # a rerun, or a platform added since: the files already on PyPI stay as they are
+          skip-existing: true
 
   crates-io:
     name: publish to crates.io
@@ -199,6 +290,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.BUILD_REF }}
       - uses: dtolnay/rust-toolchain@stable
       - name: cargo publish, in dependency order
         env:

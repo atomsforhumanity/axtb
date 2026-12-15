@@ -84,7 +84,7 @@ jobs:
       - uses: astral-sh/setup-uv@v10.3.3
       - uses: Swatinem/rust-cache@v2
       - name: cargo test --release
-        run: cargo test --workspace --release -q
+        run: cargo test --workspace --release -q --no-fail-fast
       - name: scripts/check.sh python
         if: ${{ !cancelled() }}
         run: scripts/check.sh python

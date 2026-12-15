@@ -231,7 +231,8 @@ def test_threads_and_plan():
         assert s._engine.calculators == [1, 8]
     # a direct call: the session's count is this process's CPUs
     with axtb.Session(caffeine) as s:
-        assert s.plan()["resolved"]["settings"]["threads"] == len(os.sched_getaffinity(0))
+        cpus = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count()  # macOS: no affinity
+        assert s.plan()["resolved"]["settings"]["threads"] == cpus
 
 
 def requests(structure, bad):
