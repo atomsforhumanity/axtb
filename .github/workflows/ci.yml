@@ -68,6 +68,27 @@ jobs:
           AXTB_CHECK_PYTHON: ${{ matrix.python }}
         run: scripts/check.sh python
 
+  platforms:
+    name: tests (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "Linux arm64", os: ubuntu-24.04-arm }
+          - { name: "macOS arm64", os: macos-15 }
+          - { name: "macOS x86-64", os: macos-15-intel }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: astral-sh/setup-uv@v10.3.3
+      - uses: Swatinem/rust-cache@v2
+      - name: cargo test --release
+        run: cargo test --workspace --release -q
+      - name: scripts/check.sh python
+        if: ${{ !cancelled() }}
+        run: scripts/check.sh python
+
   sdist:
     name: sdist (build, install, smoke test)
     runs-on: ubuntu-24.04
