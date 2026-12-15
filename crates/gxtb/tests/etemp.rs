@@ -13,6 +13,12 @@ fn model(c: Conventions) -> axtb_gxtb::model::Model {
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
+/// The limits of the comparisons with the program are those of x86-64 Linux, where the program's
+/// reference values were made and where axtb reproduces them digit for digit. On other platforms
+/// (another math library, other kernels in the matrix products) the last digits differ and a few
+/// cases pass the limits by up to 1.3 times (README, "Platforms"): three times the limit there.
+const PLATFORM: f64 = if cfg!(all(target_arch = "x86_64", target_os = "linux")) { 1.0 } else { 3.0 };
+
 fn tests() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests")
 }
@@ -172,6 +178,6 @@ fn etemp_gradient_matches_program() {
         worst_rich = worst_rich.max(drich);
     }
     // [CuCl4]2-: 2e-9 (its d-d AES Fock elements differ from the program by ~1e-9, spec 4.16)
-    assert!(worst_fd < 3e-9, "{worst_fd:e}");
+    assert!(worst_fd < 3e-9 * PLATFORM, "{worst_fd:e}");
     assert!(worst_rich < 1e-7, "{worst_rich:e}");
 }

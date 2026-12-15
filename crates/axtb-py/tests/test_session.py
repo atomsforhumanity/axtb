@@ -5,7 +5,9 @@ calctypes, threads, a closed session, two threads on one session, and the overhe
 
 import json
 import os
+import platform
 import statistics
+import sys
 import threading
 import time
 from pathlib import Path
@@ -380,6 +382,8 @@ def test_overhead_per_step():
         # the targets, with room for a loaded machine; shared CI runners (CI set) run Python about
         # 1.6x slower than the laptop the targets were set on, so they get room for that too
         room = 3.0 if os.environ.get("CI") else 1.5
+        if os.environ.get("CI") and sys.platform == "darwin" and platform.machine() == "x86_64":
+            room = 6.0  # GitHub's Intel-Mac runners: 104 us per step and 222 us per compute measured
         assert step < 30e-6 * room and once < 100e-6 * room, (method, step, once)
 
 

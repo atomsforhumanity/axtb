@@ -7,6 +7,12 @@ use axtb_gxtb::{Conventions, ScfOptions};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
+/// The limits of the comparisons with the program are those of x86-64 Linux, where the program's
+/// reference values were made and where axtb reproduces them digit for digit. On other platforms
+/// (another math library, other kernels in the matrix products) the last digits differ and a few
+/// cases pass the limits by up to 1.3 times (README, "Platforms"): three times the limit there.
+const PLATFORM: f64 = if cfg!(all(target_arch = "x86_64", target_os = "linux")) { 1.0 } else { 3.0 };
+
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/reference_v2")
 }
@@ -128,7 +134,7 @@ fn gradient_matches_program() {
         // summation order of the density matrix alone moves this gradient by up to 6e-8 Eh/bohr
         // (2e-9 from the program summing over orbitals in ascending order, 6e-8 in descending
         // order, 4e-8 as one matrix product); everything else agrees to <= 6e-11 (RuO4, tight)
-        let tol = if rel.ends_with("CeCl3") { 1e-7 } else { 1e-10 };
+        let tol = PLATFORM * if rel.ends_with("CeCl3") { 1e-7 } else { 1e-10 };
         assert!(d < tol, "{rel}: {d:e}");
         assert!(d1 < tol, "{rel}: default thresholds {d1:e}");
         if !rel.ends_with("CeCl3") {
