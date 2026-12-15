@@ -102,8 +102,9 @@ license_files() {
 }
 
 spdx_headers() {
-  # every Rust file of the crates and every Python file of the crates and of scripts/ starts with
-  # the SPDX line (after a Python file's shebang); third_party/ keeps its own headers
+  # every Rust file of the crates and every Python file of the crates, of scripts/ and the tour
+  # at the root start with the SPDX line (after a Python file's shebang); third_party/ keeps its
+  # own headers
   local f want top n=0 bad=0
   while IFS= read -r -d '' f; do
     [ -L "$f" ] && continue
@@ -118,7 +119,7 @@ spdx_headers() {
       echo "$f: does not start with \"$want\""
       bad=1
     fi
-  done < <(git ls-files -z -- 'crates/*.rs' 'crates/*.py' 'crates/*.pyi' 'scripts/*.py')
+  done < <(git ls-files -z -- 'crates/*.rs' 'crates/*.py' 'crates/*.pyi' 'scripts/*.py' 'axtb_tour.py')
   [ $bad = 0 ] && echo "SPDX headers: all $n source files start with LGPL-3.0-or-later"
   return $bad
 }

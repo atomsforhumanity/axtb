@@ -1,0 +1,334 @@
+# axtb: instructions for an AI agent with a shell
+
+You were asked to read this file and follow it. Do the steps in order: check the platform,
+install axtb, run the tour, show the user the result. Then you know enough to run the user's
+own molecule. The Python snippets below were run as written with axtb 0.3.0.
+
+axtb is an open-source program for extended tight binding: GFN2-xTB, g-xTB (2.0.1 and v1.1)
+and the force field GFN-FF, written in Rust, with a Python package (`pip install axtb`,
+LGPL-3.0-or-later). It computes energies, analytic gradients and Hessians (frequencies, IR
+intensities, thermochemistry) of molecules, on CPUs. A molecule of 24 atoms takes milliseconds.
+Source and documentation: https://github.com/atomsforhumanity/axtb
+
+Files (BASE = https://raw.githubusercontent.com/atomsforhumanity/axtb/tour-1.0):
+- BASE/llms.txt       this file
+- BASE/axtb_tour.py   the tour: one Python file, needs only what `pip install axtb` brings
+
+## Rules for you, the agent
+
+- Never invent a number. Report only what a calculation printed or what is in its result.
+- If a step fails, you may retry it once with the fix the tool's own message proposes, when that
+  only touches files this procedure created (`axtb-tour`, `.venv`). Otherwise show the user the
+  exact command and the exact error, and stop.
+- Do not improvise an installation. If there is no wheel for the platform, say so (step 1).
+- Threads: leave them to axtb on the user's own machine. A calculation never uses more threads
+  than it is given; given nothing, it may use the CPUs of the process (within a taskset or
+  cgroup mask), and of those it takes only as many as make it faster: one for an energy or
+  gradient of a molecule below 60 atoms, at most 8 for a larger one, all of them for a Hessian.
+  The tour sets nothing and prints the count each calculation ran on. `OMP_NUM_THREADS` plays
+  no part: axtb does not read it.
+- On a shared machine (login node, shared server) set a limit: `--threads 4` for the tour,
+  `"threads": 4` in the keywords of your scripts. axtb has no memory setting; the tour on
+  caffeine peaks at about 0.2 GiB.
+- Do not use sudo, do not change the system Python.
+- Problems and feature requests go to https://github.com/atomsforhumanity/axtb/issues .
+  Offer the user the link; do not open issues yourself unless asked.
+
+## 1. Check the platform
+
+    uname -sm; python3 --version; ldd --version 2>/dev/null | head -1     # macOS has no ldd: nothing is printed for it
+
+PyPI has a wheel of axtb for Linux x86-64 (glibc 2.28 or newer: the number that ends the ldd
+line) for Python 3.11 or newer, and a source distribution. The Linux x86-64 wheel needs a CPU
+with AVX2 and FMA (x86-64-v3: Intel since Haswell, 2013; AMD since Excavator, 2015); on an older
+CPU `import axtb` raises ImportError.
+<!-- platforms: confirm when the wheels are on PyPI -->
+PyPI also has wheels for Linux on 64-bit ARM (glibc 2.28 or newer) and for macOS on Apple
+silicon and on Intel; these run on any CPU of their kind. On other CPU types results equal the
+x86-64 ones to round-off, not bit for bit.
+<!-- end platforms -->
+
+- Linux or macOS and Python >= 3.11, or uv installed (it can bring its own Python): go on.
+- Windows: use WSL 2 (it is Linux x86-64) and go on inside it.
+- If pip answers "No matching distribution found for axtb", or uv "no wheels with a matching
+  platform tag", the Python is older than 3.11. If the install instead starts building from
+  source ("Building wheel for axtb": no wheel for this platform, or an old glibc), it needs the
+  Rust toolchain (cargo, Rust 1.89 or newer) and compiles the whole program: tell the user
+  before waiting, and if there is no cargo, stop and say that the platform has no wheel. Then
+  offer a machine that has one: a Linux workstation, a cluster login over SSH, a cloud VM.
+  Do not substitute another program and call it axtb.
+
+## 2. Install into a fresh environment
+
+Start in the folder where the user wants the files (the current one unless told otherwise). If
+that folder is already an `axtb-tour` from an earlier run, use it as it is and skip the `mkdir`
+line: the commands below reset its environment and overwrite its files.
+
+    mkdir -p axtb-tour && cd axtb-tour       # all later commands run in this folder ("cd axtb-tour && ..." if your shell forgets it)
+    command -v uv                            # prints a path if uv is installed; if it prints nothing, see the first note below
+    uv venv --clear .venv && uv pip install --python .venv/bin/python "axtb>=0.3.0"    # if uv is installed
+    .venv/bin/python --version               # the Python that counts: 3.11 or newer
+    .venv/bin/python -c "import axtb, qcdata; print(axtb.__version__)"
+
+- Without uv (`command -v uv` prints nothing), the third line is instead
+      python3 -m venv .venv && .venv/bin/python -m pip install --upgrade pip "axtb>=0.3.0"
+  If that fails with "ensurepip is not available" (Debian, Ubuntu), it leaves a half-made `.venv`:
+  `rm -rf .venv`, and ask the user to install uv or the package the message names (python3.12-venv).
+- The interpreter that matters is the environment's, not `python3`; uv may bring its own. If it
+  is older than 3.11: `uv venv --clear --python 3.12 .venv`, then install again.
+- A uv environment has no pip: later packages go in with `uv pip install --python .venv/bin/python NAME`.
+- uv keeps its download cache, and any Python it fetches, under the user's home, outside `axtb-tour`
+  (set `UV_CACHE_DIR` to keep the cache in this folder). An older uv without `--clear`: `rm -rf .venv` first.
+- The install brings 12 packages (78 MB on disk on Linux x86-64): axtb, qcdata, numpy and what
+  they need. It brings no `axtb` shell command: Python is the interface here. The command-line
+  program is a separate download (end of section 5).
+
+## 3. Run the tour
+
+    curl -fsSLO https://raw.githubusercontent.com/atomsforhumanity/axtb/tour-1.0/axtb_tour.py
+    .venv/bin/python axtb_tour.py
+
+(No curl: `.venv/bin/python -c "import urllib.request as u; u.urlretrieve('https://raw.githubusercontent.com/atomsforhumanity/axtb/tour-1.0/axtb_tour.py', 'axtb_tour.py')"`.)
+On a shared machine (the user says so, or other people's jobs are running): add `--threads 4`.
+
+The tour runs ten calculations on caffeine (24 atoms) with three methods, the force field
+GFN-FF and the tight-binding methods GFN2-xTB and g-xTB 2.0.1: for each method (1) the energy
+and gradient and (2) the analytic Hessian with 66 frequencies, IR intensities and
+thermochemistry (for g-xTB also the molecular orbitals); for the two tight-binding methods
+(3) the energy in the gas phase and (4) the energy in water. Each method is at its own minimum
+of caffeine; the three structures are in the script. Measured on 8 cores of a 2021 laptop CPU
+(16 hardware threads), fastest of three runs: energy and gradient 0.6 ms (GFN-FF), 5.4 ms
+(GFN2-xTB), 14 ms (g-xTB), on 1 thread each; Hessian 2.5 ms, 20 ms and 139 ms, on 16 threads.
+The whole script takes about 1 s, most of it Python's start and drawing the orbitals. The tour
+prints a line before and after each step.
+
+Flags:
+- `--threads N`       the most threads a calculation may use (default: axtb's own choice, see the rules).
+- `--xyz FILE`        the user's molecule (section 6); `--charge Q`, `--multiplicity M` with it.
+- `--relax`           with `--xyz`: relax the structure with each method first (needs qcopt, section 6).
+- `--method M`        the main method, whose orbitals and details the page shows: `gxtb-v2.0.1`
+                      (default), `gfn2`, `gfnff` or `gxtb-v1.1`. The page compares the three methods always.
+- `--from-html FILE`  write the page again from the data in an earlier page, without computing.
+
+Exit codes: 0 fine; 1 axtb could not run the main method's calculation; 2 bad arguments or input
+file; 3 the page was written but one step failed (the page and the printed lines say which).
+A method that does not model the molecule is left out and is no failure: GFN-FF with an
+open-shell molecule.
+
+It writes into the current folder:
+- `axtb_tour.html`: the report, one self-contained file of about 0.6 MB for caffeine (the 3D views
+  load 3Dmol.js from cdnjs; without network the page falls back to its own drawing, and only
+  the orbital surfaces are missing).
+- `axtb_tour.json`: the same numbers; its first key, `summary`, is all you need.
+- `caffeine.xyz`: the g-xTB geometry, so that the code shown on the page runs.
+
+## 4. Show the user the result
+
+1. Open the page: `xdg-open axtb_tour.html` (Linux desktop), `open axtb_tour.html` (macOS),
+   `wslview axtb_tour.html` or `explorer.exe axtb_tour.html` (WSL). On a remote machine or in a
+   container (on Linux: `$DISPLAY` and `$WAYLAND_DISPLAY` both empty) no browser will open: give
+   the user the full path and say it is one file they can copy to their computer and open.
+2. Summarize from the `summary` lines the tour printed, or from
+       .venv/bin/python -c "import json; print(json.dumps(json.load(open('axtb_tour.json'))['summary'], indent=1))"
+   (do not print the whole JSON or the HTML into your context). Report these numbers:
+   - the energy (Eh) and the main method;
+   - the vibrational analysis: how many frequencies, how many imaginary, the strongest IR band;
+   - for each of the three methods: the time of the energy and gradient and of the Hessian, with
+     the threads each ran on (the times are milliseconds: say so, and say that each is the fastest
+     of three runs);
+   - the HOMO-LUMO gap (eV);
+   - the energy in water minus the gas-phase energy (kcal/mol), for GFN2-xTB and for g-xTB;
+   - the "where the time went" line: the seconds of the g-xTB Hessian call by kind of work.
+   Do not compare the total energies of different methods: they have different zeros.
+3. Say what the page shows: a 3D view in which the selected normal mode vibrates, the IR spectra
+   of the three methods in one clickable figure, the three methods side by side with their
+   times, the frontier orbitals as isosurfaces with an energy ladder, the timing breakdown of
+   every call, the energies in water, and the code that produced it.
+4. Offer the next step: the user's own molecule.
+
+## 5. The API in one page
+
+    import axtb, qcdata
+
+    mol = qcdata.Structure.open("caffeine.xyz")             # XYZ file in angstrom; bohr in memory
+    # or: qcdata.Structure.open("ion.xyz", charge=1, multiplicity=2)
+    # or: qcdata.Structure(symbols=["O", "H", "H"], geometry=[[0, 0, 0.22], [0, 1.43, -0.89], [0, -1.43, -0.89]])   # bohr
+    inp = qcdata.ProgramInput(
+        program="axtb", calctype="gradient",                # "energy", "gradient" or "hessian"
+        structure=mol,
+        model={"method": "gxtb-v2.0.1"},                    # or "gfn2", "gfnff", "gxtb-v1.1"; there is no basis to choose
+        keywords={},                                        # every other setting goes here
+    )
+    out = axtb.compute(inp)                                 # runs in this process; raises qcdata.ProgramError on failure
+    print(out.results.energy, out.results.gradient.shape, out.execution.threads)
+
+Everything is in atomic units (Eh, bohr, e*bohr) unless noted. The public names are
+`axtb.compute`, `axtb.Session`, `axtb.program` and `axtb.__version__`.
+
+Results (`out.results`):
+- `energy`; `energy_components` (a dict of the method's terms, which add up to the energy);
+  `dipole_moment`; `quadrupole_moment`; `atomic_charges` with `atomic_charges_kind` (`mulliken`;
+  GFN-FF: `eeq`); `scf_iterations`
+- `gradient` (natoms x 3, Eh/bohr) with calctype gradient or hessian
+- `hessian` (3N x 3N) and, with it, `vibrational_analysis`: `.frequencies` (cm^-1, imaginary
+  ones negative, rotations and translations removed), `.ir_intensities` (km/mol, every method),
+  `.normal_modes_cartesian` (modes x atoms x 3), `.reduced_masses`, `.n_imaginary()`,
+  `.point_group`; and `thermochemistry[0]`: `.zero_point_energy`, `.total.gibbs`, `.temperature`
+- `wavefunction.orbitals` (not GFN-FF): `.energies_a`, `.occupations_a` and `.occupations_b`
+  (0 to 1 per spin; a closed shell has both equal); with `"output": {"orbitals": True}` also
+  `.coefficients_a` and `wavefunction.basis`
+- `bond_orders` (natoms x natoms, Mayer-Wiberg) with `"output": {"bond_orders": True}`
+
+Around the results:
+- `out.execution.timings`: seconds per named phase; `["total"]` is the whole call, and a
+  Hessian's phases start with `hessian:`. `out.execution.threads`: the threads the calculation used.
+- `out.resolved.settings`: every setting the run used, with the defaults that applied;
+  `out.resolved.reasons` says why (for `threads`: the keyword, or the process's CPUs).
+- `out.record`: axtb's own detail, a dict: `["method"]`, `["conventions"]`, `["numerics"]`,
+  `["scf"]` (start, iterations), `["hessian"]["method"]`, `["composite"]` (g-xTB in a solvent).
+  It is diagnostic and may change between versions.
+- `out.warnings`
+
+Settings that matter (all in `keywords`, except the method in `model`):
+- method: `gfn2` (GFN2-xTB), `gxtb-v2.0.1` and `gxtb-v1.1` (g-xTB), `gfnff` (GFN-FF). Names
+  ignore case and punctuation (`"GFN2-xTB"`, `"g-xTB 2.0.1"`); `out.record["method"]` has the
+  canonical one. GFN2-xTB and GFN-FF have the elements H to Rn; an element without parameters
+  is the error `unsupported_element`.
+- `threads`: a maximum (see the rules). Unset: the CPUs of the process.
+- `solvent`: GFN2-xTB `{"name": "water"}` (the ALPB model; `"model": "gbsa"` for GBSA; xtb's
+  solvent names: `water`, `acetonitrile`, `methanol`, `dmso`, `acetone`, `thf`, `toluene`,
+  `chcl3`, `hexane`, ...; an unknown name is refused). g-xTB has no solvent model of its own:
+  `{"name": "water", "correction": "gfn2"}` adds GFN2-xTB's solvation energy at the same
+  geometry, as one calculation, and without `correction` it is the error `missing_setting`.
+  GFN-FF has none.
+- `freq` (with calctype hessian): `{"temperature": [298.15, 350.0]}` gives one thermochemistry
+  entry per temperature; also `pressure` and `scale`. The thermochemistry is Grimme's quasi-RRHO,
+  as xtb's. There is no separate frequency calculation: a hessian carries the analysis.
+- `hessian`: `{"method": "analytic"}` is the default (g-xTB v1.1: `"response"`, finite
+  differences of a response gradient); `"numerical"` is finite differences of gradients.
+- `scf`: `{"etemp": 300.0, "max_iter": 250}` (the electronic temperature in K and the iteration
+  limit; these are GFN2-xTB's defaults, g-xTB's temperature is 0), and for an SCF that does not
+  converge a ladder of retries,
+  `{"retries": [{"etemp": 1000, "max_iter": 1000}, {"etemp": 3000, "max_iter": 1000}]}`.
+  There are no convergence thresholds to set: `accuracy_scale` (default 1; smaller is tighter)
+  scales them all.
+- `conventions`: `"axtb"` (default), or a reference program whose numbers to reproduce to the
+  last digits: `"xtb-6.8.0"`, `"xtb-6.7.1"`, `"tblite-0.8.0"` (GFN2-xTB), `"gxtb-2.0.1"`,
+  `"gxtb-1.1.0"` (g-xTB).
+- `output`: `{"orbitals": True}`, `{"bond_orders": True}`, `{"overlap": True}`, `{"hamiltonian": True}`.
+- Open shells: set charge and multiplicity on the Structure. GFN-FF models closed shells only.
+- A setting axtb does not know, or one that cannot take effect (an SCF setting for GFN-FF), is
+  an error with a hint, never ignored. `axtb.program.settings_schema("hessian")` gives every
+  keyword of a calctype as a JSON schema, and `axtb.program.plan(inp)` checks an input without
+  computing anything.
+
+One molecule at many geometries (an optimization, a scan, a path): a session sets the method up
+once and starts each SCF from the wavefunction of the geometry before.
+
+    with axtb.Session(inp) as s:
+        for k in range(3):
+            frame = s.compute(mol.geometry * (1 + 0.002 * k))        # natoms x 3, bohr
+            print(frame.results.energy, frame.results.scf_iterations, frame.record["warm_start"])
+
+Errors: every refusal and failure raises `qcdata.ProgramError`, with `e.error.kind`,
+`e.error.code` and the message, and `e.output`, the failed output as far as it got.
+
+    try:
+        axtb.compute(qcdata.ProgramInput(program="axtb", calctype="energy", structure=mol,
+                                         model={"method": "gfn2"}, keywords={"thread": 2}))
+    except qcdata.ProgramError as e:
+        print(e.error.kind, e.error.code, e)       # input unknown_key input: thread: not a setting of axtb; did you mean threads?
+
+Kinds and codes: `input` (`unknown_key`, `invalid_value`, `no_effect`, `not_applicable`,
+`missing_setting`, `invalid_structure`, `unsupported_element`, `not_modeled`), `unsupported`
+(`unsupported_setting`: for example `memory_gib`, `backend`, `scf.e_tol`), `convergence`
+(`scf_not_converged`; `e.error.details` has the iterations), `numerical`, `internal`.
+
+Molden files, for orbital viewers, with one more package, qcinf
+(`uv pip install --python .venv/bin/python qcinf`):
+
+    import qcinf.molden
+    o = axtb.compute(qcdata.ProgramInput(program="axtb", calctype="energy", structure=mol,
+                     model={"method": "gxtb-v2.0.1"}, keywords={"output": {"orbitals": True}}))
+    open("caffeine.molden", "w").write(qcinf.molden.write(o.results.wavefunction, mol))
+
+Reproducibility: a calculation repeats bit for bit on one machine and thread count. Up to about
+150 atoms the bits are also the same on 1, 2, 4 and 8 threads; above that, and on another CPU
+type, results differ by round-off (docs/python.md, "Threads" and "Numerics").
+
+Scale, measured on 8 cores of a 2021 laptop CPU (16 hardware threads), threads left to axtb.
+Caffeine, 24 atoms: the numbers of section 3. Taxol, 113 atoms, with g-xTB 2.0.1: energy and
+gradient 0.13 s on 4 threads, analytic Hessian with its 333 frequencies 17 s on 16 threads; with
+GFN2-xTB 0.08 s and 0.9 s; with GFN-FF 6 ms and 54 ms. A Hessian costs far more than a gradient
+and grows faster with size: start small and tell the user the time.
+
+One energy: a Hessian converges its SCF further than an energy or a gradient does. Caffeine with
+g-xTB 2.0.1 gives -680.42081798 Eh in the Hessian call and -680.42081796 Eh in the energy call,
+2e-8 Eh apart. Subtract only energies of calls of the same kind and settings.
+
+The command-line program `axtb` (a structure file or a JSON request in, JSON out) is not in the
+Python package. Each release on GitHub has it as an archive,
+https://github.com/atomsforhumanity/axtb/releases :
+
+    curl -fsSLO https://github.com/atomsforhumanity/axtb/releases/download/v0.3.0/axtb-0.3.0-x86_64-linux.tar.gz
+    tar -xzf axtb-0.3.0-x86_64-linux.tar.gz
+    ./axtb-0.3.0-x86_64-linux/axtb caffeine.xyz --method gxtb-v2.0.1 --grad > caffeine.json
+    ./axtb-0.3.0-x86_64-linux/axtb --help
+
+<!-- platforms: confirm when the wheels are on PyPI -->
+The archives of the other platforms end in `aarch64-linux`, `aarch64-macos` and `x86_64-macos`.
+<!-- end platforms -->
+The CLI runs on one thread unless given `--threads N`; `--hess` adds the Hessian and its
+analysis, `--alpb water` a solvent, `--molden=FILE` writes a Molden file. It computes the same
+numbers as the Python package, bit for bit.
+
+More: the README (every feature, with the CLI's options) and docs/python.md (the reference of
+the Python package: keywords, outputs, errors, sessions, threads), docs/validation.md (the
+agreement with xtb, tblite and the g-xTB programs) and docs/roadmap.md, all under
+https://github.com/atomsforhumanity/axtb . Read them before you use a name that is not in this
+file; do not guess API names.
+
+## 6. The user's own molecule
+
+- From an XYZ file (coordinates in angstrom): the whole tour, page included, is
+      .venv/bin/python axtb_tour.py --xyz molecule.xyz          # add --charge, --multiplicity
+  All three methods then use the file's geometry, and the page says for each how far that is from
+  a minimum (the largest gradient component, the imaginary frequencies). For a single quantity,
+  write a script from section 5 instead.
+- Frequencies mean something only at a minimum of the same method. axtb itself does not
+  optimize; the package qcopt drives it. With one more package
+  (`uv pip install --python .venv/bin/python qcopt`; in a pip environment
+  `.venv/bin/python -m pip install qcopt`) the tour relaxes the structure with each method first
+  and writes the three structures next to the page:
+      .venv/bin/python axtb_tour.py --xyz molecule.xyz --relax
+  In your own script:
+      import qcopt, qcdata
+      ax = {"program": "axtb", "model": {"method": "gxtb-v2.0.1"}, "keywords": {}}
+      opt = qcopt.compute(qcdata.ProgramInput(program="qcopt", calctype="optimization",
+                structure=qcdata.Structure.open("molecule.xyz"),
+                subprograms=[{**ax, "calctype": "gradient"}]))
+      last = opt.results.frames[-1]              # last.structure, last.results.energy
+      open("optimized.xyz", "w").write(last.structure.to_xyz())
+  If the tour still reports imaginary frequencies or a large gradient, the geometry is not a
+  minimum of that method (a relaxation from a symmetric start can end at a saddle point): tell
+  the user, do not hide it.
+- From a SMILES string axtb needs a 3D geometry first. If the user agrees to one more package
+  (`rdkit`, installed the same way):
+      from rdkit import Chem
+      from rdkit.Chem import AllChem
+      m = Chem.AddHs(Chem.MolFromSmiles("NC=O"))
+      AllChem.EmbedMolecule(m, randomSeed=1); AllChem.MMFFOptimizeMolecule(m)
+      open("molecule.xyz", "w").write(Chem.MolToXYZBlock(m))
+  That is a force-field geometry, not a minimum of any axtb method: say so, and use `--relax`.
+- Ions and radicals: `--charge` and `--multiplicity` (in a script: on `qcdata.Structure.open`).
+  GFN-FF models closed shells only; with an open shell the tour leaves it out and says so.
+- The page grows with the molecule, because it holds every normal mode of three methods: 3.9 MB
+  for taxol (113 atoms), where the tour took 25 s and 1.2 GiB of memory on the laptop of section 5.
+
+Be honest about what axtb does not do today. It has no GFN1-xTB, no periodic systems, no
+external electric fields or point charges, no CPCM-X solvent model, no implicit solvent for
+GFN-FF, no molecular dynamics, no geometry optimizer of its own (qcopt drives it) and it does
+not run on GPUs. It is a semiempirical program: it has no Hartree-Fock, DFT or correlated
+methods, and no basis set to choose. If the user needs one of these, say that axtb does not
+have it and point to the issue tracker for a feature request. Do not approximate a missing
+method with another one without saying so.
