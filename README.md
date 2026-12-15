@@ -63,9 +63,9 @@ The CLI from crates.io, or as the stripped `axtb` binary attached to each GitHub
 cargo install axtb-cli                     # into ~/.cargo/bin; see "CPU" for the target
 ```
 
-A browser download on macOS is quarantined and Gatekeeper refuses to run it (the binaries are
-not notarized); `curl -LO` does not quarantine, and `xattr -d com.apple.quarantine axtb` lifts
-it.
+A browser download on macOS is quarantined and Gatekeeper refuses to run it: the binaries are
+not notarized, and in a terminal the shell only reports `killed`. `curl -LO` does not
+quarantine, and `xattr -d com.apple.quarantine axtb` lifts it.
 
 **From a checkout.** The CLI:
 
