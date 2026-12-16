@@ -27,5 +27,10 @@ serde = "1"
 # the solvent names of the implicit-solvent models (planning in Python)
 axtb-solvation = { workspace = true }
 
+# macOS: link the extension module with `-undefined dynamic_lookup` (build.rs), so that a plain
+# `cargo build --workspace` links it as maturin does
+[build-dependencies]
+pyo3-build-config = "0.23"
+
 [lints]
 workspace = true
