@@ -38,15 +38,13 @@ Files (BASE = https://raw.githubusercontent.com/atomsforhumanity/axtb/tour-1.0):
 
     uname -sm; python3 --version; ldd --version 2>/dev/null | head -1     # macOS has no ldd: nothing is printed for it
 
-PyPI has a wheel of axtb for Linux x86-64 (glibc 2.28 or newer: the number that ends the ldd
-line) for Python 3.11 or newer, and a source distribution. The Linux x86-64 wheel needs a CPU
-with AVX2 and FMA (x86-64-v3: Intel since Haswell, 2013; AMD since Excavator, 2015); on an older
-CPU `import axtb` raises ImportError.
-<!-- platforms: confirm when the wheels are on PyPI -->
-PyPI also has wheels for Linux on 64-bit ARM (glibc 2.28 or newer) and for macOS on Apple
-silicon and on Intel; these run on any CPU of their kind. On other CPU types results equal the
-x86-64 ones to round-off, not bit for bit.
-<!-- end platforms -->
+PyPI has wheels of axtb for Python 3.11 or newer on four platforms, and a source distribution:
+- Linux x86-64 (glibc 2.28 or newer: the number that ends the ldd line). This wheel needs a CPU
+  with AVX2 and FMA (x86-64-v3: Intel since Haswell, 2013; AMD since Excavator, 2015); on an
+  older CPU `import axtb` raises ImportError.
+- Linux on 64-bit ARM (glibc 2.28 or newer), macOS 11 or newer on Apple silicon, and macOS
+  10.12 or newer on Intel. These run on any CPU of their kind.
+Results on the other platforms equal the Linux x86-64 ones to round-off, not bit for bit.
 
 - Linux or macOS and Python >= 3.11, or uv installed (it can bring its own Python): go on.
 - Windows: use WSL 2 (it is Linux x86-64) and go on inside it.
@@ -275,9 +273,9 @@ https://github.com/atomsforhumanity/axtb/releases :
     ./axtb-0.3.0-x86_64-linux/axtb caffeine.xyz --method gxtb-v2.0.1 --grad > caffeine.json
     ./axtb-0.3.0-x86_64-linux/axtb --help
 
-<!-- platforms: confirm when the wheels are on PyPI -->
 The archives of the other platforms end in `aarch64-linux`, `aarch64-macos` and `x86_64-macos`.
-<!-- end platforms -->
+On macOS download with curl as above: a browser download is quarantined, the shell then only
+reports `killed`, and `xattr -d com.apple.quarantine axtb` lifts it.
 The CLI runs on one thread unless given `--threads N`; `--hess` adds the Hessian and its
 analysis, `--alpb water` a solvent, `--molden=FILE` writes a Molden file. It computes the same
 numbers as the Python package, bit for bit.

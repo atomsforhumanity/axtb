@@ -4,7 +4,7 @@
 //! CPU before it loads the module only when the build needs it (a build with
 //! `RUSTFLAGS="-C target-cpu=x86-64"` imports on any x86-64 CPU), and the git commit the build
 //! was made from (`provenance.program_commit`; `None` outside a git checkout, e.g. from the
-//! source distribution).
+//! source distribution). It also adds pyo3's linker flags for an extension module on macOS.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -16,6 +16,9 @@ fn git(dir: &Path, args: &[&str]) -> Option<String> {
 }
 
 fn main() {
+    // the Python symbols come from the interpreter that loads the module: on macOS the linker has
+    // to be told so (maturin passes the same flags; a plain `cargo build` does not)
+    pyo3_build_config::add_extension_module_link_args();
     let arch = std::env::var("CARGO_CFG_TARGET_ARCH").unwrap_or_default();
     let features = std::env::var("CARGO_CFG_TARGET_FEATURE").unwrap_or_default();
     let v3 = arch == "x86_64" && features.split(',').any(|f| f == "avx2" || f == "fma");

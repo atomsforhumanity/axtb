@@ -9,6 +9,7 @@
 | `results/results.json`, `results/phases.json`, `results/cli_throughput.json`, `linalg/results/` | laptop: Intel Core i9-11900H, 8 cores / 16 threads |
 | `results/cluster-9985wx/` | cluster node: AMD Ryzen Threadripper PRO 9985WX (Zen 5), 64 cores / 128 threads (`machine.json`) |
 | `final_timings.py`, `results/final-laptop/`, `results/final-9985wx/` | the final timings of axtb 0.1.0: GFN2-xTB vs xtb 6.8.0, g-xTB 2.0.1 and v1.1 vs their programs, energy + gradient on 1, 2, 4 and 8 threads with faer, MKL and (node) AOCL, Hessians on 1 and 8 threads, on the laptop and a cluster node, with attributions, spot checks and thread-determinism checks (see [Final timings](#final-timings-axtb-vs-xtb-680-and-the-g-xtb-programs)) |
+| `apple_silicon.py`, `results/apple_silicon_0.3.0/` | the first Apple silicon timings: axtb 0.3.0's macOS arm64 wheel through `axtb.compute`, caffeine and taxol, GFN2-xTB and g-xTB 2.0.1, energy + gradient and analytic Hessian on 1 thread and axtb's default, three runs, and taxol on 1 to 10 threads and on the efficiency cores alone; Apple M5 laptop (2025), 10 cores (4 performance, 6 efficiency). The runs differ by up to 2x (where macOS puts the threads), so quote the range |
 | `attribution.py`, `attribution_table.py`, `spot_check.sh`, `spot_check_inputs.py` | the programs' own time breakdown next to axtb's phases; hand-run spot checks of `final_timings.py` |
 
 Timings mean nothing on a busy machine. Record `uptime` before and after every timing run and

@@ -173,6 +173,24 @@ those of 0.2.0 (`qcdata>=0.24.0,<0.25`).
   (the SCF in the axtb conventions) is unchanged; the 24 perf-gate cells (gradients and
   Hessians, 1 and 8 threads) take 0.950-1.015 times as long as without the patch.
 
+### Builds for macOS and arm64 Linux (added after the release; the code is unchanged)
+
+- The release workflow builds the wheel and the CLI for four platforms: Linux x86-64 (as
+  before: manylinux_2_28, x86-64-v3), Linux arm64 (manylinux_2_28), macOS on Apple silicon and
+  macOS on Intel. `pip install axtb` no longer builds from source on the three new ones. The
+  0.3.0 files for them are built from the tag `v0.3.0` and were added to PyPI and to the GitHub
+  release afterwards; the Linux x86-64 files of 15 December are untouched.
+- The workflow can be run by hand for a tag (`ref`), and publishing skips what is already
+  there, so a platform can be added to a released version, or a half-finished release completed.
+- CI runs the Rust and Python tests on the three new platforms for every push. Two Python tests
+  no longer assume Linux's `os.sched_getaffinity`, and the check that one thread spawns none
+  counts threads on Linux only; the mixer test of stretched water in the xtb conventions runs
+  on x86-64 only, three comparisons with the reference programs allow three times their
+  limit off x86-64 Linux, and one electronic-temperature case (CeCl3 at 5000 K) is left out on
+  Intel macOS, where its SCF did not converge (README, "Platforms").
+- The comparisons with the reference programs remain on x86-64 Linux. Results on the other
+  platforms are not compared with it bit for bit.
+
 ### Tests and documents
 
 - The reference matrix compares xtb's Hessian file after projecting translations and rotations

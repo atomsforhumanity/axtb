@@ -41,8 +41,8 @@ during development; the report's GPU rows come from it).
 ## Install
 
 axtb is built with Rust 1.89 or newer ([rustup](https://rustup.rs)) and needs nothing outside
-Cargo: no Fortran compiler, no BLAS or LAPACK. It is developed and tested on x86-64 Linux;
-other platforms are untested.
+Cargo: no Fortran compiler, no BLAS or LAPACK. It runs on Linux and macOS, on x86-64 and
+64-bit ARM CPUs ("Platforms" below); Windows is untested.
 
 **With an AI coding assistant.** Give the assistant this line:
 
@@ -56,21 +56,28 @@ also runs without an assistant: `python axtb_tour.py`) computes caffeine, or you
 `--xyz`, with GFN-FF, GFN2-xTB and g-xTB 2.0.1 and writes one HTML page of the results:
 vibrations, IR spectra, orbitals and where the time went.
 
-**Released builds.** The Python package from PyPI, with wheels for x86-64 Linux
-(manylinux_2_28: glibc 2.28 or newer; Python 3.11 or newer, one abi3 wheel for all versions);
-elsewhere pip builds it from the source distribution, which needs Rust. It needs qcdata 0.24,
-which pip installs with it:
+**Released builds.** The Python package from PyPI, with wheels for Linux (x86-64 and arm64;
+manylinux_2_28: glibc 2.28 or newer) and macOS (Apple silicon: macOS 11 or newer; Intel:
+macOS 10.12 or newer), for Python 3.11 or newer (one abi3 wheel per platform for all
+versions); elsewhere pip builds it from the source distribution, which needs Rust. It needs
+qcdata 0.24, which pip installs with it:
 
 ```bash
 pip install axtb
 pip install "axtb[test]"                   # with pytest and qccompute, for the package's tests
 ```
 
-The CLI from crates.io, or as the stripped `axtb` binary attached to each GitHub release:
+The CLI from crates.io, or as the stripped `axtb` binary attached to each GitHub release
+(`axtb-X.Y.Z-<platform>.tar.gz` for `x86_64-linux`, `aarch64-linux`, `aarch64-macos` and
+`x86_64-macos`):
 
 ```bash
 cargo install axtb-cli                     # into ~/.cargo/bin; see "CPU" for the target
 ```
+
+A browser download on macOS is quarantined and Gatekeeper refuses to run it: the binaries are
+not notarized, and in a terminal the shell only reports `killed`. `curl -LO` does not
+quarantine, and `xattr -d com.apple.quarantine axtb` lifts it.
 
 **From a checkout.** The CLI:
 
@@ -99,8 +106,25 @@ its entry point when both are installed. `--compatibility linux` builds a wheel 
 without it maturin builds the release's manylinux_2_28 wheel, which on a system newer than
 glibc 2.28 needs the manylinux_2_28 container or `--zig` (`pip install ziglang`).
 
-**CPU.** Builds from this repository on x86-64 Linux, and the released wheels and binaries,
-target x86-64-v3 (`.cargo/config.toml`: AVX2, FMA, BMI2 and the rest of the level): Intel CPUs
+**Platforms.** Development, the timings in this README and every comparison with the
+reference programs (`scripts/check.sh programs`, the reference matrix, `bench/`) are on x86-64
+Linux. CI also runs the Rust tests and the Python tests on Linux arm64 and on macOS (Apple
+silicon and Intel) for every push, and the release workflow runs a calculation with each wheel
+it builds. Results are not compared bit for bit across platforms, and the last digits can
+differ (another math library, other kernels in the matrix products). Three tests that compare
+with the reference programs at limits of 1e-11 Eh to 3e-9 Eh/bohr passed those limits by up to
+1.3 times on arm64 and allow three times the limit off x86-64 Linux; every other tolerance is
+the same on all four. An SCF at the limit of convergence can also take a different number of
+iterations, or fail on one platform and converge on another: one test (stretched water in the
+xtb conventions, which xtb's mixer converges in 239 of its 250 iterations on x86-64 and not
+within 250 on arm64) runs on x86-64 only for this reason, and one case of another (g-xTB 2.0.1
+for CeCl3 at an electronic temperature of 5000 K, converged to 1e-10: a calculation of this
+case did not converge in 500 iterations on Intel macOS, and all of them converge on the other
+three platforms) is left out on Intel macOS. The macOS and arm64 Linux builds
+target each platform's baseline CPU, with no setting like x86-64-v3 below.
+
+**CPU.** Builds from this repository on x86-64 Linux, and the released x86-64 Linux wheels and
+binaries, target x86-64-v3 (`.cargo/config.toml`: AVX2, FMA, BMI2 and the rest of the level): Intel CPUs
 since Haswell (2013) and AMD CPUs since Excavator (2015), but not many low-end Intel Atom,
 Celeron and Pentium N-series CPUs. Results are bit-identical to a baseline x86-64 build, which
 is slower: one thread on the 64-core node, energy + gradient of caffeine, taxol and (H2O)200,
@@ -1017,21 +1041,25 @@ The benchmarks (`bench/`, timings) are not checks; `bench/README.md` describes t
 
 ## Releases
 
-Two GitHub Actions workflows (Linux x86-64):
+Two GitHub Actions workflows:
 
 - `.github/workflows/ci.yml`, on every push and pull request, on the newest stable Rust:
   `scripts/check.sh fast` and `cargo package` of the published crates, plus a build check on
   Rust 1.89, the minimum supported version (`rust-version`); `scripts/check.sh python` on the
   oldest and the newest supported Python (3.11, 3.14); the sdist built, installed and
-  smoke-tested (`.github/smoke.py`).
+  smoke-tested (`.github/smoke.py`). These run on Linux x86-64. A further job runs
+  `cargo test --workspace --release` and `scripts/check.sh python` on Linux arm64, macOS arm64
+  and macOS x86-64.
 - `.github/workflows/release.yml`, on a tag `vX.Y.Z` (or `vX.Y.Z-alpha.N`) that matches the
   workspace version, or by
-  hand (then it builds only, unless its `publish` input is set): the manylinux_2_28 wheel (abi3,
-  x86-64-v3, stripped) and the sdist with maturin, checked by installing each and running a
-  calculation through `axtb.compute` (`.github/smoke.py`); the stripped CLI (`cargo build --profile dist`, built in the manylinux_2_28
-  container so that it needs glibc 2.28 or newer) as `axtb-X.Y.Z-x86_64-linux.tar.gz` with the
-  license files and the README. On a tag it creates the GitHub release with these files (a
-  pre-release for a version with a pre-release part), publishes the wheel and the sdist to PyPI
+  hand (then it builds only, unless its `publish` input is set), for Linux x86-64, Linux arm64,
+  macOS arm64 and macOS x86-64, each on a runner of that platform: the wheel (abi3, stripped;
+  manylinux_2_28 on Linux, x86-64-v3 on Linux x86-64 only) and the sdist with maturin, checked
+  by installing each and running a calculation through `axtb.compute` (`.github/smoke.py`); the
+  stripped CLI (`cargo build --profile dist`; on Linux in the manylinux_2_28 container so that
+  it needs glibc 2.28 or newer) as `axtb-X.Y.Z-<platform>.tar.gz` with the license files and
+  the README. On a tag it creates the GitHub release with these files (a
+  pre-release for a version with a pre-release part), publishes the wheels and the sdist to PyPI
   (maturin writes `0.2.0-alpha.1` as `0.2.0a1`) and runs `cargo publish` for `axtb-base`, `axtb-d4`,
   `axtb-solvation`, `axtb`, `axtb-gfnff`, `axtb-gxtb`, `axtb-driver` and `axtb-cli`, in that
   order (a rerun skips the crates already published).

@@ -1,0 +1,112 @@
+{
+ "machine": "Apple M5 laptop (2025), 10 cores (4 performance, 6 efficiency), 32 GB, on AC power",
+ "os": "Darwin 26.6.2 arm64",
+ "cpus": 10,
+ "axtb": "0.3.0",
+ "axtb_commit": "5b1c75a0c42e1e076f137f3c875fdbf9a070bb74",
+ "wheel": "axtb-0.3.0-cp311-abi3-macosx_11_0_arm64.whl, artifact wheel-aarch64-macos of the release workflow's trial run 49653535313 (GitHub Actions, macos-15)",
+ "python": "3.12.16",
+ "date": "2026-12-15",
+ "how": "one Python process; per cell one unrecorded warm-up, then the timed runs of axtb.compute (wall time around the call); default conventions and SCF settings; threads_asked null = no threads keyword (axtb's choice), threads_used = execution.threads",
+ "run": "taxol, GFN2-xTB, threads 1, 4, 10 and default, from an interactive shell (1-minute load 7.3 at the start, the tail of run 3: macOS counts runnable and waiting threads)",
+ "load_1min_before": 7.32,
+ "load_1min_after": 7.53,
+ "cells": [
+  {
+   "molecule": "taxol",
+   "atoms": 113,
+   "method": "gfn2",
+   "calctype": "gradient",
+   "threads_asked": 1,
+   "threads_used": 1,
+   "runs": 7,
+   "min_s": 0.08603,
+   "median_s": 0.0862,
+   "energy": -186.50044925030048
+  },
+  {
+   "molecule": "taxol",
+   "atoms": 113,
+   "method": "gfn2",
+   "calctype": "gradient",
+   "threads_asked": 4,
+   "threads_used": 4,
+   "runs": 7,
+   "min_s": 0.05716,
+   "median_s": 0.05749,
+   "energy": -186.50044925030048
+  },
+  {
+   "molecule": "taxol",
+   "atoms": 113,
+   "method": "gfn2",
+   "calctype": "gradient",
+   "threads_asked": 10,
+   "threads_used": 4,
+   "runs": 7,
+   "min_s": 0.06073,
+   "median_s": 0.06864,
+   "energy": -186.50044925030048
+  },
+  {
+   "molecule": "taxol",
+   "atoms": 113,
+   "method": "gfn2",
+   "calctype": "gradient",
+   "threads_asked": null,
+   "threads_used": 4,
+   "runs": 7,
+   "min_s": 0.08693,
+   "median_s": 0.0895,
+   "energy": -186.50044925030048
+  },
+  {
+   "molecule": "taxol",
+   "atoms": 113,
+   "method": "gfn2",
+   "calctype": "hessian",
+   "threads_asked": 1,
+   "threads_used": 1,
+   "runs": 3,
+   "min_s": 2.95036,
+   "median_s": 2.9553,
+   "energy": -186.50044925602177
+  },
+  {
+   "molecule": "taxol",
+   "atoms": 113,
+   "method": "gfn2",
+   "calctype": "hessian",
+   "threads_asked": 4,
+   "threads_used": 4,
+   "runs": 3,
+   "min_s": 1.71748,
+   "median_s": 1.73123,
+   "energy": -186.50044925602177
+  },
+  {
+   "molecule": "taxol",
+   "atoms": 113,
+   "method": "gfn2",
+   "calctype": "hessian",
+   "threads_asked": 10,
+   "threads_used": 10,
+   "runs": 3,
+   "min_s": 1.35108,
+   "median_s": 1.37217,
+   "energy": -186.50044925602177
+  },
+  {
+   "molecule": "taxol",
+   "atoms": 113,
+   "method": "gfn2",
+   "calctype": "hessian",
+   "threads_asked": null,
+   "threads_used": 10,
+   "runs": 3,
+   "min_s": 1.35421,
+   "median_s": 1.36973,
+   "energy": -186.50044925602177
+  }
+ ]
+}

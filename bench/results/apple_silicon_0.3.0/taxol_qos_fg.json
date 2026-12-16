@@ -1,0 +1,64 @@
+{
+ "machine": "Apple M5 laptop (2025), 10 cores (4 performance, 6 efficiency), 32 GB, on AC power",
+ "os": "Darwin 26.6.2 arm64",
+ "cpus": 10,
+ "axtb": "0.3.0",
+ "axtb_commit": "5b1c75a0c42e1e076f137f3c875fdbf9a070bb74",
+ "wheel": "axtb-0.3.0-cp311-abi3-macosx_11_0_arm64.whl, artifact wheel-aarch64-macos of the release workflow's trial run 49653535313 (GitHub Actions, macos-15)",
+ "python": "3.12.16",
+ "date": "2026-12-15",
+ "how": "one Python process; per cell one unrecorded warm-up, then the timed runs of axtb.compute (wall time around the call); default conventions and SCF settings; threads_asked null = no threads keyword (axtb's choice), threads_used = execution.threads",
+ "run": "taxol, GFN2-xTB, threads 1 and 10, 5 and 2 runs, normal scheduling; run one after the other",
+ "load_1min_before": 6.53,
+ "load_1min_after": 6.17,
+ "cells": [
+  {
+   "molecule": "taxol",
+   "atoms": 113,
+   "method": "gfn2",
+   "calctype": "gradient",
+   "threads_asked": 1,
+   "threads_used": 1,
+   "runs": 5,
+   "min_s": 0.08573,
+   "median_s": 0.0861,
+   "energy": -186.50044925030048
+  },
+  {
+   "molecule": "taxol",
+   "atoms": 113,
+   "method": "gfn2",
+   "calctype": "gradient",
+   "threads_asked": 10,
+   "threads_used": 4,
+   "runs": 5,
+   "min_s": 0.05722,
+   "median_s": 0.0587,
+   "energy": -186.50044925030048
+  },
+  {
+   "molecule": "taxol",
+   "atoms": 113,
+   "method": "gfn2",
+   "calctype": "hessian",
+   "threads_asked": 1,
+   "threads_used": 1,
+   "runs": 2,
+   "min_s": 2.92923,
+   "median_s": 2.97936,
+   "energy": -186.50044925602177
+  },
+  {
+   "molecule": "taxol",
+   "atoms": 113,
+   "method": "gfn2",
+   "calctype": "hessian",
+   "threads_asked": 10,
+   "threads_used": 10,
+   "runs": 2,
+   "min_s": 1.32409,
+   "median_s": 1.46715,
+   "energy": -186.50044925602177
+  }
+ ]
+}

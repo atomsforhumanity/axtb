@@ -37,11 +37,14 @@ in axtb: `qccompute.compute(inp)`, `qccompute.session(inp)` and `python -m qccom
 axtb` run it like any other program.
 
 **Install.** `pip install axtb`. It needs qcdata 0.24 and numpy, which pip installs with it.
-The wheels are for x86-64 Linux with glibc 2.28 or newer and Python 3.11 or newer (one abi3
-wheel), and need an x86-64-v3 CPU (AVX2, FMA: Intel since Haswell, AMD since Excavator);
-`import axtb` checks the CPU and raises `ImportError` on one without these instructions. On
-other platforms pip builds the package from the source distribution, which needs Rust 1.89 or
-newer.
+There are wheels for Linux (x86-64 and arm64, glibc 2.28 or newer) and for macOS (Apple
+silicon and Intel), for Python 3.11 or newer (one abi3 wheel per platform). The x86-64 Linux
+wheel needs an x86-64-v3 CPU (AVX2, FMA: Intel since Haswell, AMD since Excavator); `import
+axtb` checks the CPU and raises `ImportError` on one without these instructions. The other
+wheels run on any CPU of their platform. On other platforms pip builds the package from the
+source distribution, which needs Rust 1.89 or newer. The comparisons with the reference
+programs are made on x86-64 Linux; results on the other platforms agree with it to round-off,
+not bit for bit.
 
 **Documentation.** [docs/python.md](https://github.com/atomsforhumanity/axtb/blob/main/docs/python.md)
 is the reference of the Python interface: keywords, outputs, the record, errors, sessions,
