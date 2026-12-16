@@ -12,6 +12,12 @@ program.
 
 License: LGPL-3.0-or-later, every crate, the CLI and the Python package ([License](#license)).
 
+The post [axtb: GFN2-xTB, g-xTB and GFN-FF in Rust, with analytic Hessians](https://thestacks.org/publications/axtb-tight-binding-in-rust)
+(The Stacks, doi:[10.82153/dqk7-wh19](https://doi.org/10.82153/dqk7-wh19)) describes axtb 0.3.0: its agreement with
+the reference programs, its speed and where it comes from, its analytic Hessians, and how it was made. Its
+[supporting pages](https://publications.afh.org/axtb-tight-binding-in-rust/si/v1/) hold the details, the data tables
+and the scripts that recompute every number. To cite axtb, see [Citing](#citing).
+
 ## Status
 
 | method or feature | validated against |
@@ -1060,6 +1066,16 @@ docs/              specifications of the ports, validation, g-xTB feature covera
 bench/             accuracy/performance comparison suite and report
 reference/         upstream sources and programs (git-ignored; see reference/README.md)
 ```
+
+## Citing
+
+If you use axtb, please cite the post, together with the methods you run and the programs whose
+results axtb reproduces (the post's Credits section lists them):
+
+> Colton Hicks. axtb: GFN2-xTB, g-xTB and GFN-FF in Rust, with analytic Hessians. *The Stacks* (2026).
+> doi:[10.82153/dqk7-wh19](https://doi.org/10.82153/dqk7-wh19)
+
+[CITATION.cff](CITATION.cff) holds the same, for GitHub's "Cite this repository".
 
 ## License
 
