@@ -16,6 +16,7 @@ classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
     "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
     "Programming Language :: Python :: 3.11",
@@ -74,6 +75,9 @@ select = ["E", "F", "W", "I", "B", "BLE", "UP", "RUF"]
 
 [tool.mypy]
 python_version = "3.11"
+# The same check on every machine: on macOS mypy otherwise rejects os.sched_getaffinity, which
+# exists on Linux only and whose absence python/axtb/_qc.py handles at run time.
+platform = "linux"
 files = ["python/axtb"]
 warn_unused_ignores = true
 

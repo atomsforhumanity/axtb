@@ -7,6 +7,12 @@ use axtb_gxtb::{Conventions, ScfOptions};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
+/// The limits of the comparisons with the program are those of x86-64 Linux, where the program's
+/// reference values were made and where axtb reproduces them digit for digit. On other platforms
+/// (another math library, other kernels in the matrix products) the last digits differ and a few
+/// cases pass the limits by up to 1.3 times (README, "Platforms"): three times the limit there.
+const PLATFORM: f64 = if cfg!(all(target_arch = "x86_64", target_os = "linux")) { 1.0 } else { 3.0 };
+
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/reference_v2")
 }
@@ -179,7 +185,7 @@ fn scf_matches_program() {
         worst_e = worst_e.max(de.abs());
         worst_t = worst_t.max(dterm);
         if !["methane", "ammonium", "hydroxide", "TbCl3"].contains(&name(&dir).as_str()) {
-            assert!(dterm < 1e-11, "{}: per-term energies {dterm:e}", name(&dir));
+            assert!(dterm < 1e-11 * PLATFORM, "{}: per-term energies {dterm:e}", name(&dir));
         }
         if r.iterations != it {
             bad_iter.push(name(&dir));

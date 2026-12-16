@@ -137,14 +137,22 @@ make_venv() {
   fi
   # the qc* releases the Python interface is built on (qcdata; qccompute for check_program and
   # the runner), the linters of python/axtb
-  "${PIP[@]}" maturin numpy pytest "tblite==0.8.0" "dftd4==4.3.1" "qcdata>=0.24.0,<0.25" \
-    "qccompute[testing]>=0.23.0,<0.24" ruff mypy
+  "${PIP[@]}" maturin numpy pytest "qcdata>=0.24.0,<0.25" "qccompute[testing]>=0.23.0,<0.24" ruff mypy || return 1
+  # tblite and dftd4 (the comparisons with them) have wheels for x86-64 Linux; on the other
+  # platforms the cases that need them skip
+  if [ "$(uname -sm)" = "Linux x86_64" ]; then
+    "${PIP[@]}" "tblite==0.8.0" "dftd4==4.3.1"
+  fi
 }
 
 wheel() {
   rm -rf "$CHECK_DIR/wheels"
-  # a wheel for this host (the release's manylinux_2_28 wheels need the manylinux container)
-  "$VENV/bin/maturin" build -q --release --compatibility linux -m crates/axtb-py/Cargo.toml -i "$PY" \
+  # a wheel for this host (on Linux the release's manylinux_2_28 wheels need the manylinux
+  # container, and `--compatibility linux` tags the wheel for the host instead)
+  local compat=
+  [ "$(uname -s)" = Linux ] && compat="--compatibility linux"
+  # shellcheck disable=SC2086
+  "$VENV/bin/maturin" build -q --release $compat -m crates/axtb-py/Cargo.toml -i "$PY" \
     -o "$CHECK_DIR/wheels" || return 1
   "${PIP[@]}" "$REINSTALL" "$CHECK_DIR"/wheels/axtb-*.whl
 }

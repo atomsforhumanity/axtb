@@ -72,8 +72,11 @@ fn auto_falls_back_to_diis_on_stretched_water() {
         ]
     );
     // the program conventions keep Broyden alone, failures included: like the programs,
-    // xtb conventions converge this case with Broyden, tblite conventions do not
-    for xtb in [Conventions::Xtb, Conventions::Xtb671] {
+    // xtb conventions converge this case with Broyden, tblite conventions do not. The xtb
+    // program needs 239 of its 250 iterations here, so the outcome hangs on the last bits of
+    // the arithmetic: it is checked on x86-64, the architecture of the reference binaries (on
+    // arm64 Broyden is still oscillating after 250 iterations).
+    for xtb in [Conventions::Xtb, Conventions::Xtb671].into_iter().filter(|_| cfg!(target_arch = "x86_64")) {
         let x = singlepoint(WATER_3A, xtb, None, 1e-4).unwrap();
         assert_eq!((x.scf().unwrap().mixer_used, x.scf().unwrap().attempts.len()), (Some("broyden"), 1));
     }

@@ -19,9 +19,13 @@ fn maxdiff<'a>(a: impl IntoIterator<Item = &'a f64>, b: impl IntoIterator<Item =
     a.into_iter().zip(b).map(|(x, y)| (x - y).abs()).fold(0.0, f64::max)
 }
 
+/// The process's OS threads, from /proc: 0 where there is no /proc (macOS), and the checks of
+/// the count are then skipped (`COUNTED`); the comparisons of results run everywhere.
 fn os_threads() -> usize {
     std::fs::read_dir("/proc/self/task").map(|d| d.count()).unwrap_or(0)
 }
+
+const COUNTED: bool = cfg!(target_os = "linux");
 
 #[test]
 fn threads_one_spawns_nothing() {
@@ -102,7 +106,7 @@ fn threads_one_spawns_nothing() {
         }
         below
     });
-    assert!(gone, "monitor gone, nothing else left: {} threads, baseline {baseline}", os_threads());
+    assert!(gone || !COUNTED, "monitor gone, nothing else left: {} threads, baseline {baseline}", os_threads());
 
     // two threads, inside the calculator's pool: the same results to round-off
     let g = |c: &mut Calculator| c.singlepoint(&pos, &Want::gradient(true)).unwrap().gradient.unwrap();

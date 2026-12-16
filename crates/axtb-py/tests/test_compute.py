@@ -167,7 +167,8 @@ def test_threads_and_grants():
     import os
 
     direct = axtb.compute(inp("gfn2", "gradient", {}, structure=CAFFEINE))
-    assert direct.resolved.settings["threads"] == len(os.sched_getaffinity(0)) and direct.execution.threads == 1
+    cpus = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count()  # macOS: no affinity
+    assert direct.resolved.settings["threads"] == cpus and direct.execution.threads == 1
 
 
 def test_refusals_carry_the_failed_output():
