@@ -3,6 +3,18 @@
 All notable changes to axtb. Versions follow [Semantic Versioning](https://semver.org); the
 Rust crates, the CLI and the Python package share one version.
 
+## Unreleased
+
+- `llms.txt` at the root of the repository: instructions for an AI coding assistant, to install
+  the released package, run the tour and use the Python API. One line gives it to an assistant:
+  "Read https://raw.githubusercontent.com/atomsforhumanity/axtb/tour-1.0/llms.txt and follow it."
+- `axtb_tour.py` at the root of the repository: a tour that needs only `pip install axtb`. It
+  computes caffeine (or `--xyz FILE`) with GFN-FF, GFN2-xTB and g-xTB 2.0.1: energy, gradient,
+  analytic Hessian with frequencies and IR intensities, and (the two xTB methods) the energy in
+  water. It writes one self-contained HTML page (`axtb_tour.html`: the vibrations in 3D, the IR
+  spectra, the frontier orbitals, the time of every call by phase) and `axtb_tour.json`. No
+  change to the crates or the Python package.
+
 ## 0.3.0 (2026-12-15)
 
 Result changes decided after 0.2.0, one commit each; each bumps the numerics epochs of the

@@ -44,6 +44,18 @@ axtb is built with Rust 1.89 or newer ([rustup](https://rustup.rs)) and needs no
 Cargo: no Fortran compiler, no BLAS or LAPACK. It runs on Linux and macOS, on x86-64 and
 64-bit ARM CPUs ("Platforms" below); Windows is untested.
 
+**With an AI coding assistant.** Give the assistant this line:
+
+```
+Read https://raw.githubusercontent.com/atomsforhumanity/axtb/tour-1.0/llms.txt and follow it.
+```
+
+[`llms.txt`](llms.txt) tells it how to install the released package, how to run a short tour
+on your machine and how to use the Python API. The tour ([`axtb_tour.py`](axtb_tour.py), which
+also runs without an assistant: `python axtb_tour.py`) computes caffeine, or your molecule with
+`--xyz`, with GFN-FF, GFN2-xTB and g-xTB 2.0.1 and writes one HTML page of the results:
+vibrations, IR spectra, orbitals and where the time went.
+
 **Released builds.** The Python package from PyPI, with wheels for Linux (x86-64 and arm64;
 manylinux_2_28: glibc 2.28 or newer) and macOS (Apple silicon: macOS 11 or newer; Intel:
 macOS 10.12 or newer), for Python 3.11 or newer (one abi3 wheel per platform for all
@@ -1087,6 +1099,8 @@ scripts/check.sh   the checks (fast, python and programs tiers)
 docs/              specifications of the ports, validation, g-xTB feature coverage
 bench/             accuracy/performance comparison suite and report
 reference/         upstream sources and programs (git-ignored; see reference/README.md)
+llms.txt           instructions for an AI coding assistant: install, the tour, the Python API
+axtb_tour.py       the tour: one molecule with three methods, as one HTML page (needs only `pip install axtb`)
 ```
 
 ## License
