@@ -605,8 +605,17 @@ fn inverse_iteration(
         if nrmchk < EXTRA + 1 {
             continue;
         }
-        let norm = dot8(x, x).sqrt();
+        let mut norm = dot8(x, x).sqrt();
         let jmax = argmax_abs(x);
+        if !norm.is_finite() {
+            // The squares overflowed: `lu_solve` keeps a component below 1e300, and one above
+            // 1.3e154 is too large to square. It happens when the eigenvalue is a diagonal
+            // element coupled to the rest by an element e below about 1e-77 (both pivots are
+            // e, the component about 1/e^2). Scaled by the largest component first; without
+            // this the vector came out as zeros (1/inf).
+            let largest = x[jmax].abs();
+            norm = largest * x.iter().map(|v| (v / largest) * (v / largest)).sum::<f64>().sqrt();
+        }
         let scl = if x[jmax] < 0.0 { -1.0 / norm } else { 1.0 / norm };
         for (zv, v) in out.iter_mut().zip(x.iter()) {
             *zv = v * scl;
@@ -710,6 +719,21 @@ mod tests {
         let d = vec![0.0; 300];
         let e = vec![1.0; 299];
         check(&d, &e, 150);
+    }
+
+    /// An eigenvalue that is a diagonal element, coupled to the rest by a tiny element: the
+    /// vector before normalization has a component of about 1/e^2, whose square overflows for
+    /// |e| below about 1e-77. The vectors used to come out as zeros, with `Ok`. The diagonal
+    /// and the couplings are those of a lone helium atom's GFN2-xTB matrix at its 18th single
+    /// point in a row from the previous wavefunction (the second coupling of the list), where
+    /// the zero vector left the atom without electrons.
+    #[test]
+    fn tiny_couplings_whose_vector_overflows_before_normalization() {
+        let d = [-0.8715633164729338, -0.06696854998933646, -0.06696854998933646, -0.06696854998933646];
+        for coupling in [-1.5e-76, -5.2423693458532385e-78, -1e-100, -1e-140, 1e-149, 0.0] {
+            let e = [coupling, -9.146987081765206e-154, -2.4772111162926118e-154];
+            check(&d, &e, 1);
+        }
     }
 
     /// Non-finite elements (from a broken SCF) are an error, not a panic in the sort.

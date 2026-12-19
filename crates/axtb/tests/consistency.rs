@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Energy/gradient consistency and invariances of the default (axtb) conventions, which
 //! have no external reference program: analytic gradients against central finite
-//! differences, and invariance under atom permutation.
+//! differences, invariance under atom permutation, and under repeating a single point from
+//! the previous wavefunction.
 
-use axtb::method::Want;
+use axtb::method::{Method, Want};
 use axtb::{io::read_xyz, Conventions, Molecule, Options, SolvationModel, SolvationSpec};
 
 fn opts(conventions: Conventions, alpb: bool) -> Options {
@@ -90,5 +91,25 @@ fn axtb_and_xtb_conventions_agree_closely() {
         let (a, x) = (energy(&mol, &opts(Conventions::Axtb, false)), energy(&mol, &opts(xtb, false)));
         assert!((a - x).abs() < 1e-6, "axtb {a} vs {xtb} {x}: {:.2e}", a - x);
         eprintln!("caffeine: axtb - {xtb} conventions = {:.3e} Eh", a - x);
+    }
+}
+
+/// A lone atom computed again and again where it stands, each single point from the
+/// wavefunction of the one before, keeps its energy. Its atomic dipole is zero but for
+/// rounding and shrinks with every call, and with it the coupling of the s function to the p
+/// functions; once the coupling was below about 1e-77 the occupied orbital came out as zeros
+/// (see `tridiag::inverse_iteration`), and the atom had no electrons: helium at the 18th call
+/// (3.56 Eh too high), magnesium and zinc at the 25th.
+#[test]
+fn a_lone_atom_keeps_its_energy_over_warm_starts() {
+    let positions = [[1.0, 0.5, 0.25]];
+    for z in [2usize, 12, 30] {
+        let mut calc =
+            axtb::Calculator::new(axtb::Hamiltonian::Gfn2, &[z], &positions, 0.0, Some(0), Options::default()).unwrap();
+        let first = calc.singlepoint(&positions, &Want::gradient(true)).unwrap().energy;
+        for call in 1..60 {
+            let energy = calc.singlepoint(&positions, &Want::gradient(true)).unwrap().energy;
+            assert!((energy - first).abs() < 1e-9, "Z = {z}, call {call}: {energy} vs {first}");
+        }
     }
 }
